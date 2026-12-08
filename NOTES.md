@@ -1,0 +1,7 @@
+# NOTES
+
+**What broke:** freshers were dropped from the feed. `min_years` took the *last* number ("0-2 yrs" → 2, "1-3 years" → 3); `normalize_city` matched aliases case-sensitively ("Bangalore" stayed "Bangalore"); `dedupe` compared raw strings, so "DATA ANALYST"/"pune" didn't match "Data Analyst"/"Pune".
+**What I changed:** `min_years` now returns the smallest number; alias lookup uses `city.lower()`; `dedupe` keys on lowercased company + title + normalized city, so alias variants (Delhi/New Delhi, Gurgaon/Gurugram) also count as duplicates. All 3 tests pass without touching them.
+**Added (backend track):** `search(jobs, city=None, role_contains=None, fresher_only=True)` in `jobfeed/feed.py`. It normalizes the query city too, matches the role case-insensitively in the title, still dedupes when `fresher_only=False`, and sorts newest first. Served by Flask as `GET /jobs?city=Pune&q=analyst` in `app.py`.
+**Live:** https://<your-render-url>/jobs?city=Pune&q=analyst (free tier, so the first request after idle can take ~30s).
+**Threw away:** URL-based dedupe. Stripping `?utm_source=` was tempting, but company+title+city already catches those duplicates, and keying on URL risks merging different posts. I also skipped the frontend track, a database and pagination, since 325 posts fit easily in memory.
